@@ -66,11 +66,16 @@ jobs:
           SARIF_DIR: ${{ runner.temp }}/codeql-sarif
         run: |
           # Level: the result's own, else its rule's default (SARIF default "warning" when the
-          # rule sets none). A result whose rule cannot be found fails closed as "error".
+          # rule sets none). A rule id defined by several components takes its strictest level.
+          # A result whose rule cannot be found fails closed as "error".
           errors=$(jq -r '
             .runs[] as $r |
             ([$r.tool.driver.rules[]?, $r.tool.extensions[]?.rules[]?]
-              | map({key: .id, value: (.defaultConfiguration.level // "warning")}) | from_entries) as $levels |
+              | group_by(.id)
+              | map({key: .[0].id,
+                     value: (if any(.[]; .defaultConfiguration.level == "error") then "error"
+                             else (map(.defaultConfiguration.level // empty) | first) // "warning" end)})
+              | from_entries) as $levels |
             $r.results[]? |
             (.level // $levels[.ruleId] // "error") as $lvl |
             select($lvl == "error") |
