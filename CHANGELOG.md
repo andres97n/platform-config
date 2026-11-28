@@ -14,6 +14,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Reusable workflows:
   - `quality`: setup, prepare, gate commands, Turbo cache.
   - `e2e`: api e2e and Playwright, with MongoDB-binary and browser caches and failure artifacts.
-  - `security`: gitleaks on the full history, CodeQL that blocks error-level alerts, an audit command, and dependency review on PRs.
+  - `security`: gitleaks on the full history, CodeQL that blocks error-level alerts (unknown rules fail closed), an audit command, and dependency review on PRs.
   - `docker`: smoke command, Trivy that blocks CRITICAL, image sizes with optional budgets.
 - `self-ci`: actionlint, zizmor, SHA-pinning check, Renovate config validator.

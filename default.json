@@ -21,7 +21,8 @@
   "vulnerabilityAlerts": {
     "labels": ["security"],
     "schedule": ["at any time"],
-    "minimumReleaseAge": "0 days"
+    "minimumReleaseAge": "1 day",
+    "automerge": false
   },
   "packageRules": [
     {
