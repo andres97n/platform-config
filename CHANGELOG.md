@@ -7,7 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 ### Added
 
 - `default.json` Renovate preset:
-  - Weekly schedule; releases held 3 days (14 for majors); security fixes at any time.
+  - Weekly schedule; releases held 3 days (14 for majors); security fixes at any time after a 1-day hold, never automerged.
   - Pinned versions; Actions and Docker images pinned by digest.
   - Groups: nestjs, next+react, TS/lint tooling, test tooling, `@types`, docker, github-actions.
   - Only devDependency patch/minor updates automerge.
