@@ -1,0 +1,66 @@
+# Reusable quality gates: install, then run the caller's gate commands in order.
+name: quality
+
+on:
+  workflow_call:
+    inputs:
+      prepare-command:
+        description: Shell command that installs dependencies and prepares the tree. Empty skips it.
+        type: string
+        default: pnpm install --frozen-lockfile
+      commands:
+        description: Newline-separated gate commands, run in order. The first failure fails the job.
+        type: string
+        default: |
+          pnpm format:check
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      cache-key:
+        description: Distinguishes the Turbo cache of matrix callers (for example the module combo).
+        type: string
+        default: default
+      timeout-minutes:
+        type: number
+        default: 30
+
+permissions: {}
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-quality-${{ runner.os }}-${{ inputs.cache-key }}-${{ github.sha }}
+          restore-keys: turbo-quality-${{ runner.os }}-${{ inputs.cache-key }}-
+      - name: Prepare
+        if: inputs.prepare-command != ''
+        env:
+          PREPARE: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$PREPARE"
+      - name: Gates
+        env:
+          COMMANDS: ${{ inputs.commands }}
+        run: |
+          while IFS= read -r cmd; do
+            [ -z "${cmd// /}" ] && continue
+            echo "::group::$cmd"
+            bash -euo pipefail -c "$cmd"
+            echo "::endgroup::"
+          done <<< "$COMMANDS"

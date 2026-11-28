@@ -1,0 +1,76 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate policy for projects built on the multirepo-final boilerplate. Children extend github>andres97n/platform-config#v1.",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":dependencyDashboard",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests"
+  ],
+  "timezone": "America/Guayaquil",
+  "schedule": ["* 0-5 * * 1"],
+  "rangeStrategy": "pin",
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "labels": ["dependencies"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 0-5 * * 1"]
+  },
+  "vulnerabilityAlerts": {
+    "labels": ["security"],
+    "schedule": ["at any time"],
+    "minimumReleaseAge": "0 days"
+  },
+  "packageRules": [
+    {
+      "description": "Majors wait longer and never automerge.",
+      "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "14 days",
+      "automerge": false
+    },
+    {
+      "groupName": "nestjs",
+      "matchPackageNames": ["@nestjs/**", "nestjs-*"]
+    },
+    {
+      "groupName": "next and react",
+      "matchPackageNames": ["next", "@next/**", "react", "react-dom", "eslint-config-next"]
+    },
+    {
+      "groupName": "typescript and lint tooling",
+      "matchPackageNames": [
+        "typescript",
+        "eslint",
+        "@eslint/**",
+        "typescript-eslint",
+        "@typescript-eslint/**",
+        "eslint-config-prettier",
+        "prettier"
+      ]
+    },
+    {
+      "groupName": "test tooling",
+      "matchPackageNames": ["vitest", "@vitest/**", "@playwright/test", "playwright"]
+    },
+    {
+      "groupName": "type definitions",
+      "matchPackageNames": ["@types/**"]
+    },
+    {
+      "groupName": "docker images",
+      "matchDatasources": ["docker"]
+    },
+    {
+      "groupName": "github actions",
+      "matchManagers": ["github-actions"]
+    },
+    {
+      "description": "Only devDependency patch/minor updates automerge, and only once CI passes.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "automerge": true
+    }
+  ]
+}

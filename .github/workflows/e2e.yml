@@ -1,0 +1,97 @@
+# Reusable end-to-end tests: api e2e and (optionally) Playwright against a production build.
+name: e2e
+
+on:
+  workflow_call:
+    inputs:
+      prepare-command:
+        description: Shell command that installs dependencies and prepares the tree. Empty skips it.
+        type: string
+        default: pnpm install --frozen-lockfile
+      commands:
+        description: Newline-separated test commands, run in order. The first failure fails the job.
+        type: string
+        default: pnpm test:e2e
+      playwright:
+        description: Install Chromium (with OS deps) before the commands.
+        type: boolean
+        default: false
+      playwright-install-command:
+        type: string
+        default: pnpm exec playwright install --with-deps chromium
+      artifact-path:
+        description: Uploaded when the job fails (traces, screenshots, videos).
+        type: string
+        default: apps/web/test-results
+      cache-key:
+        description: Distinguishes matrix callers (Turbo cache and artifact name).
+        type: string
+        default: default
+      timeout-minutes:
+        type: number
+        default: 30
+
+permissions: {}
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    env:
+      # mongodb-memory-server binary, cached across runs.
+      MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-e2e-${{ runner.os }}-${{ inputs.cache-key }}-${{ github.sha }}
+          restore-keys: turbo-e2e-${{ runner.os }}-${{ inputs.cache-key }}-
+      - name: Tool caches (MongoDB binary, Playwright browsers)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /home/runner/.cache/mongodb-binaries
+            /home/runner/.cache/ms-playwright
+          key: e2e-tools-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: e2e-tools-${{ runner.os }}-
+      - name: Prepare
+        if: inputs.prepare-command != ''
+        env:
+          PREPARE: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$PREPARE"
+      - name: Install Playwright browser
+        if: inputs.playwright
+        env:
+          INSTALL: ${{ inputs.playwright-install-command }}
+        run: bash -euo pipefail -c "$INSTALL"
+      - name: Tests
+        env:
+          COMMANDS: ${{ inputs.commands }}
+          CI: '1'
+        run: |
+          while IFS= read -r cmd; do
+            [ -z "${cmd// /}" ] && continue
+            echo "::group::$cmd"
+            bash -euo pipefail -c "$cmd"
+            echo "::endgroup::"
+          done <<< "$COMMANDS"
+      - name: Upload test artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ inputs.cache-key }}-artifacts
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: ignore
+          retention-days: 7

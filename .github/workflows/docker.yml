@@ -1,0 +1,101 @@
+# Reusable container checks: the caller's smoke test builds and exercises the images,
+# then Trivy blocks on CRITICAL vulnerabilities and image sizes are reported (and
+# enforced when budgets are given).
+name: docker
+
+on:
+  workflow_call:
+    inputs:
+      prepare-command:
+        description: Shell command run before the smoke test. Empty skips it.
+        type: string
+        default: ''
+      smoke-command:
+        description: Builds the images and checks the running stack. Must leave the images in the local daemon.
+        type: string
+        default: pnpm docker:smoke
+      scan-images:
+        description: Space-separated local image names to scan and measure (for example "smoke-api smoke-web").
+        type: string
+        required: true
+      image-budgets-mb:
+        description: 'Optional JSON map image -> max uncompressed MB, e.g. {"smoke-api":250}. Empty only reports sizes.'
+        type: string
+        default: ''
+      timeout-minutes:
+        type: number
+        default: 30
+
+permissions: {}
+
+jobs:
+  docker:
+    name: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Prepare
+        if: inputs.prepare-command != ''
+        env:
+          PREPARE: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$PREPARE"
+      # ponytail: no buildx layer cache (the smoke builds through `docker compose build`);
+      # add a gha cache when image build time dominates CI.
+      - name: Smoke test
+        env:
+          SMOKE: ${{ inputs.smoke-command }}
+        run: bash -euo pipefail -c "$SMOKE"
+      - name: Trivy DB cache key
+        id: day
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Trivy DB cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.cache/trivy
+          key: trivy-db-${{ runner.os }}-${{ steps.day.outputs.date }}
+          restore-keys: trivy-db-${{ runner.os }}-
+      - name: Scan images (blocks on CRITICAL)
+        env:
+          IMAGES: ${{ inputs.scan-images }}
+        run: |
+          mkdir -p /home/runner/.cache/trivy
+          for img in $IMAGES; do
+            echo "::group::trivy $img"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v /home/runner/.cache/trivy:/root/.cache/trivy \
+              aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+              image --scanners vuln --severity CRITICAL --exit-code 1 --no-progress "$img"
+            echo "::endgroup::"
+          done
+      - name: Image sizes
+        env:
+          IMAGES: ${{ inputs.scan-images }}
+          BUDGETS: ${{ inputs.image-budgets-mb }}
+        run: |
+          {
+            echo "### Image sizes"
+            echo "| image | MB | budget |"
+            echo "| --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          over=0
+          for img in $IMAGES; do
+            mb=$(( $(docker image inspect -f '{{.Size}}' "$img") / 1000000 ))
+            budget=""
+            if [ -n "$BUDGETS" ]; then budget=$(jq -r --arg i "$img" '.[$i] // empty' <<< "$BUDGETS"); fi
+            echo "| $img | $mb | ${budget:-—} |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$img: ${mb} MB (budget: ${budget:-none})"
+            if [ -n "$budget" ] && [ "$mb" -gt "$budget" ]; then
+              echo "::error::$img is ${mb} MB, over its ${budget} MB budget"
+              over=1
+            fi
+          done
+          exit "$over"

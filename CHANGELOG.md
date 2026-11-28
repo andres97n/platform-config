@@ -1,0 +1,19 @@
+# Changelog
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
+
+## [1.0.0] - 2026-11-28
+
+### Added
+
+- `default.json` Renovate preset:
+  - Weekly schedule; releases held 3 days (14 for majors); security fixes at any time.
+  - Pinned versions; Actions and Docker images pinned by digest.
+  - Groups: nestjs, next+react, TS/lint tooling, test tooling, `@types`, docker, github-actions.
+  - Only devDependency patch/minor updates automerge.
+- Reusable workflows:
+  - `quality`: setup, prepare, gate commands, Turbo cache.
+  - `e2e`: api e2e and Playwright, with MongoDB-binary and browser caches and failure artifacts.
+  - `security`: gitleaks on the full history, CodeQL that blocks error-level alerts, an audit command, and dependency review on PRs.
+  - `docker`: smoke command, Trivy that blocks CRITICAL, image sizes with optional budgets.
+- `self-ci`: actionlint, zizmor, SHA-pinning check, Renovate config validator.

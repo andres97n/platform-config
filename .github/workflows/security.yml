@@ -1,0 +1,118 @@
+# Reusable security checks: secrets (gitleaks), static analysis (CodeQL),
+# dependency audit and (on pull requests) dependency review.
+#
+# Callers must grant: contents: read, security-events: write, actions: read.
+name: security
+
+on:
+  workflow_call:
+    inputs:
+      prepare-command:
+        description: Installs dependencies for the audit job. Empty skips it.
+        type: string
+        default: pnpm install --frozen-lockfile
+      audit-command:
+        description: Fails on blocking advisories. Replace it with a gate that honours exceptions.
+        type: string
+        default: pnpm audit --prod --audit-level=high
+      codeql-languages:
+        type: string
+        default: javascript-typescript
+      deny-licenses:
+        type: string
+        default: GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+
+permissions: {}
+
+jobs:
+  gitleaks:
+    name: secrets (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Scan full git history
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner --exit-code 1
+
+  codeql:
+    name: static analysis (CodeQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ inputs.codeql-languages }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          output: ${{ runner.temp }}/codeql-sarif
+      - name: Fail on error-level alerts
+        env:
+          SARIF_DIR: ${{ runner.temp }}/codeql-sarif
+        run: |
+          errors=$(jq -r '
+            .runs[] as $r | $r.results[]? |
+            (if .rule.toolComponent.index != null then $r.tool.extensions[.rule.toolComponent.index] else $r.tool.driver end) as $c |
+            ((.level // ($c.rules[.rule.index // .ruleIndex // -1]?.defaultConfiguration.level)) // "warning") as $lvl |
+            select($lvl == "error") |
+            "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"
+          ' "$SARIF_DIR"/*.sarif)
+          if [ -n "$errors" ]; then
+            echo "$errors"
+            echo "::error::CodeQL reported error-level alerts"
+            exit 1
+          fi
+          echo "No error-level CodeQL alerts."
+
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Prepare
+        if: inputs.prepare-command != ''
+        env:
+          PREPARE: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$PREPARE"
+      - name: Audit
+        env:
+          AUDIT: ${{ inputs.audit-command }}
+        run: bash -euo pipefail -c "$AUDIT"
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          deny-licenses: ${{ inputs.deny-licenses }}
