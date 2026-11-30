@@ -35,7 +35,7 @@ Policy:
 - Updates arrive weekly on Monday morning (America/Guayaquil), with lockfile maintenance in the same window.
 - Releases are held for 3 days before Renovate proposes them, and majors for 14 days.
 - Security fixes are exempt from the schedule: they arrive at any time, labelled `security`, after a 1-day hold (matching pnpm `minimumReleaseAge`). They never automerge.
-- Versions are pinned exactly, and Actions and Docker images are pinned by digest.
+- Installed versions are pinned exactly, and Actions and Docker images are pinned by digest. `engines` and `peerDependencies` stay as ranges.
 - Related packages are grouped: nestjs, next+react, TS/lint tooling, test tooling, `@types`, docker images, github-actions.
 - Only devDependency patch and minor updates automerge.
 

@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [1.0.1] - 2026-11-29
+
+### Fixed
+
+- Renovate preset: `engines` and `peerDependencies` are no longer pinned to exact versions.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

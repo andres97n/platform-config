@@ -26,6 +26,11 @@
   },
   "packageRules": [
     {
+      "description": "engines and peerDependencies are compatibility ranges: widen them, never pin them.",
+      "matchDepTypes": ["engines", "peerDependencies"],
+      "rangeStrategy": "replace"
+    },
+    {
       "description": "Majors wait longer and never automerge.",
       "matchUpdateTypes": ["major"],
       "minimumReleaseAge": "14 days",
