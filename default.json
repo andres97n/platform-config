@@ -23,6 +23,7 @@
     "labels": ["security"],
     "schedule": ["at any time"],
     "minimumReleaseAge": "1 day",
+    "dependencyDashboardApproval": false,
     "automerge": false
   },
   "packageRules": [
