@@ -37,7 +37,8 @@ Policy:
 - Security fixes are exempt from the schedule: they arrive at any time, labelled `security`, after a 1-day hold (matching pnpm `minimumReleaseAge`). They never automerge.
 - Installed versions are pinned exactly, and Actions and Docker images are pinned by digest. `engines` and `peerDependencies` stay as ranges.
 - Related packages are grouped: nestjs, next+react, TS/lint tooling, test tooling, `@types`, docker images, github-actions.
-- Only devDependency patch and minor updates automerge.
+- PRs are created without approval, except majors, which wait for a tick on the Dependency Dashboard.
+- Nothing automerges: every update is merged by hand.
 
 ## Workflows
 

@@ -2,6 +2,13 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [1.0.2] - 2026-11-29
+
+### Changed
+
+- Renovate preset: nothing automerges (devDependency patch/minor did before).
+- Renovate preset: PRs are created without Dashboard approval, except majors, which now require it.
+
 ## [1.0.1] - 2026-11-29
 
 ### Fixed

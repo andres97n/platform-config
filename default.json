@@ -13,6 +13,7 @@
   "rangeStrategy": "pin",
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
+  "dependencyDashboardApproval": false,
   "labels": ["dependencies"],
   "lockFileMaintenance": {
     "enabled": true,
@@ -22,6 +23,7 @@
     "labels": ["security"],
     "schedule": ["at any time"],
     "minimumReleaseAge": "1 day",
+    "dependencyDashboardApproval": false,
     "automerge": false
   },
   "packageRules": [
@@ -31,10 +33,10 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "Majors wait longer and never automerge.",
+      "description": "Majors wait longer and are only created after a tick on the Dependency Dashboard.",
       "matchUpdateTypes": ["major"],
       "minimumReleaseAge": "14 days",
-      "automerge": false
+      "dependencyDashboardApproval": true
     },
     {
       "groupName": "nestjs",
@@ -71,12 +73,6 @@
     {
       "groupName": "github actions",
       "matchManagers": ["github-actions"]
-    },
-    {
-      "description": "Only devDependency patch/minor updates automerge, and only once CI passes.",
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["patch", "minor"],
-      "automerge": true
     }
   ]
 }
