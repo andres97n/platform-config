@@ -18,6 +18,7 @@ logic (module selection, env files, exception gates) lives in the calling repo's
 | `.github/workflows/docker.yml`     | smoke test, Trivy (blocks CRITICAL), image sizes and budgets         |
 | `.github/workflows/perf.yml`       | bundle and Lighthouse budgets, image budgets, report artifacts       |
 | `.github/workflows/self-ci.yml`    | this repo's CI: actionlint, zizmor, SHA-pinning check, Renovate validator |
+| `.github/rulesets/protect-main.json` | record of the ruleset that protects `main`                         |
 
 ## Renovate
 
@@ -114,6 +115,12 @@ Release steps:
 git tag -a v1.0.1 -m "v1.0.1" && git tag -f v1 v1.0.1
 git push origin v1.0.1 && git push -f origin v1
 ```
+
+## Branch protection
+
+`main` takes changes only through pull requests: `lint workflows and preset` must pass on an up-to-date branch, review threads must be resolved, and force pushes and deletion are blocked. No one bypasses this.
+
+GitHub does not apply `.github/rulesets/protect-main.json` automatically. It is a record: import it under Settings > Rules > Rulesets, and update it when the live ruleset changes.
 
 ## Requirements for a caller
 

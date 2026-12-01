@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [Unreleased]
+
+### Added
+
+- Record of the `main` branch ruleset in `.github/rulesets/protect-main.json`, documented in the README (b710a83).
+
 ## [1.1.0] - 2026-12-01
 
 ### Added
