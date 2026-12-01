@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [1.1.2] - 2026-12-01
+
+### Changed
+
+- `self-ci`: gitleaks also fails when a file contains an inline allow comment, and when `git grep` itself fails (8d17e82).
+
 ## [1.1.1] - 2026-12-01
 
 ### Added

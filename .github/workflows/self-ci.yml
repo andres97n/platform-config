@@ -60,10 +60,21 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       # gitleaks reads these from the scanned tree, so a PR could use them to silence the scan.
-      - name: No in-tree gitleaks config or allowlist
+      # An inline allow comment in any tracked file does the same, so those are rejected too.
+      - name: No in-tree gitleaks config, allowlist or inline allow comment
         run: |
           if [ -e .gitleaks.toml ] || [ -e .gitleaksignore ]; then
             echo "::error::.gitleaks.toml or .gitleaksignore is not allowed: it would weaken the scan"
+            exit 1
+          fi
+          # git grep: 0 = match, 1 = no match, anything else = error (fail closed).
+          rc=0
+          git grep -nE 'gitleaks:[[:space:]]*allow' || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::inline allow comment(s) above are not allowed: they would weaken the scan"
+            exit 1
+          elif [ "$rc" -ne 1 ]; then
+            echo "::error::git grep failed (exit $rc)"
             exit 1
           fi
       - name: Scan full git history
