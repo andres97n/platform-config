@@ -2,11 +2,16 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
-## [Unreleased]
+## [1.1.1] - 2026-12-01
 
 ### Added
 
 - Record of the `main` branch ruleset in `.github/rulesets/protect-main.json`, documented in the README (b710a83).
+- `self-ci`: gitleaks and CodeQL (`actions`) jobs; gitleaks fails if the repo contains `.gitleaks.toml` or `.gitleaksignore` (7784bc1).
+
+### Changed
+
+- `main` ruleset record: gitleaks and CodeQL are required checks, CodeQL alerts (error level, or medium and higher security severity) block merges, and commits must be signed. Renovate commits in this repo are created by GitHub so they are signed (7784bc1).
 
 ## [1.1.0] - 2026-12-01
 

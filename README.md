@@ -17,7 +17,7 @@ logic (module selection, env files, exception gates) lives in the calling repo's
 | `.github/workflows/security.yml`   | gitleaks, CodeQL, dependency audit, dependency review (PRs)          |
 | `.github/workflows/docker.yml`     | smoke test, Trivy (blocks CRITICAL), image sizes and budgets         |
 | `.github/workflows/perf.yml`       | bundle and Lighthouse budgets, image budgets, report artifacts       |
-| `.github/workflows/self-ci.yml`    | this repo's CI: actionlint, zizmor, SHA-pinning check, Renovate validator |
+| `.github/workflows/self-ci.yml`    | this repo's CI: actionlint, zizmor, SHA-pinning check, Renovate validator, gitleaks, CodeQL |
 | `.github/rulesets/protect-main.json` | record of the ruleset that protects `main`                         |
 
 ## Renovate
@@ -118,7 +118,15 @@ git push origin v1.0.1 && git push -f origin v1
 
 ## Branch protection
 
-`main` takes changes only through pull requests: `lint workflows and preset` must pass on an up-to-date branch, review threads must be resolved, and force pushes and deletion are blocked. No one bypasses this.
+`main` takes changes only through pull requests. A pull request merges when:
+
+- `lint workflows and preset`, `secrets (gitleaks)` and `static analysis (CodeQL)` pass on an up-to-date branch.
+- CodeQL has no open error-level alert and no medium, high or critical security alert.
+- gitleaks finds no secret. The repo may not contain `.gitleaks.toml` or `.gitleaksignore`.
+- Every commit has a verified signature. Sign commits with an SSH key registered on GitHub as a signing key. Renovate commits are created and signed by GitHub (`platformCommit`).
+- Review threads are resolved.
+
+Force pushes and deletion are blocked. No one bypasses this. No approval is required while the repo has a single maintainer.
 
 GitHub does not apply `.github/rulesets/protect-main.json` automatically. It is a record: import it under Settings > Rules > Rulesets, and update it when the live ruleset changes.
 

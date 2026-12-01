@@ -41,11 +41,34 @@
           {
             "context": "lint workflows and preset",
             "integration_id": 15368
+          },
+          {
+            "context": "secrets (gitleaks)",
+            "integration_id": 15368
+          },
+          {
+            "context": "static analysis (CodeQL)",
+            "integration_id": 15368
           }
         ],
         "strict_required_status_checks_policy": true
       },
       "type": "required_status_checks"
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          {
+            "tool": "CodeQL",
+            "alerts_threshold": "errors",
+            "security_alerts_threshold": "medium_or_higher"
+          }
+        ]
+      }
+    },
+    {
+      "type": "required_signatures"
     }
   ],
   "target": "branch"
