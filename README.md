@@ -122,7 +122,7 @@ git push origin v1.0.1 && git push -f origin v1
 
 - `lint workflows and preset`, `secrets (gitleaks)` and `static analysis (CodeQL)` pass on an up-to-date branch.
 - CodeQL has no open error-level alert and no medium, high or critical security alert.
-- gitleaks finds no secret. The repo may not contain `.gitleaks.toml`, `.gitleaksignore` or an inline allow comment anywhere in the history.
+- gitleaks finds no secret. The repo may not contain `.gitleaks.toml`, `.gitleaksignore` or an inline allow comment anywhere in the history. The scan and these checks include merge commits and files marked binary.
 - Every commit has a verified signature. Sign commits with an SSH key registered on GitHub as a signing key. Renovate commits are created and signed by GitHub (`platformCommit`).
 - Review threads are resolved.
 

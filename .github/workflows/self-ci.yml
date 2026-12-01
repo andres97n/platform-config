@@ -67,9 +67,20 @@ jobs:
             echo "::error::.gitleaks.toml or .gitleaksignore is not allowed: it would weaken the scan"
             exit 1
           fi
-          # Every commit, as gitleaks scans them; a line added and later removed still counts.
+          # Current files. git grep exits 0 on match, 1 on no match, anything else is an error.
+          rc=0
+          git grep -nE --text 'gitleaks:[[:space:]]*allow' || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::tracked file(s) above contain an inline allow comment: not allowed, it would weaken the scan"
+            exit 1
+          elif [ "$rc" -ne 1 ]; then
+            echo "::error::git grep failed (exit $rc)"
+            exit 1
+          fi
+          # History, as gitleaks scans it: merge commits (first-parent diffs) and binary-marked files (--text).
           # A failing git log aborts the step (bash -e), so errors fail closed.
-          matches=$(git log --all -G 'gitleaks:[[:space:]]*allow' --format='%h %s')
+          # --no-patch: a patch here would print the hidden secret into the public CI log.
+          matches=$(git log --all --text --diff-merges=first-parent --no-patch -G 'gitleaks:[[:space:]]*allow' --format='%h %s')
           if [ -n "$matches" ]; then
             echo "$matches"
             echo "::error::commit(s) above add or remove an inline allow comment: not allowed, it would weaken the scan"
@@ -79,7 +90,7 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo"
           ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-          git /repo --redact --no-banner --exit-code 1
+          git /repo --redact --no-banner --exit-code 1 --log-opts="--all --full-history --diff-merges=first-parent --text"
 
   # Alerts block merges through the ruleset's code_scanning rule.
   codeql:
