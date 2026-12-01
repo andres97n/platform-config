@@ -121,7 +121,8 @@ git push origin v1.0.1 && git push -f origin v1
 `main` takes changes only through pull requests. A pull request merges when:
 
 - `lint workflows and preset`, `secrets (gitleaks)` and `static analysis (CodeQL)` pass on an up-to-date branch.
-- CodeQL has no open error-level alert and no high or critical security alert.
+- CodeQL has no open error-level alert and no medium, high or critical security alert.
+- gitleaks finds no secret. The repo may not contain `.gitleaks.toml` or `.gitleaksignore`.
 - Every commit has a verified signature. Sign commits with an SSH key registered on GitHub as a signing key. Renovate commits are created and signed by GitHub (`platformCommit`).
 - Review threads are resolved.
 

@@ -59,6 +59,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # gitleaks reads these from the scanned tree, so a PR could use them to silence the scan.
+      - name: No in-tree gitleaks config or allowlist
+        run: |
+          if [ -e .gitleaks.toml ] || [ -e .gitleaksignore ]; then
+            echo "::error::.gitleaks.toml or .gitleaksignore is not allowed: it would weaken the scan"
+            exit 1
+          fi
       - name: Scan full git history
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo"
