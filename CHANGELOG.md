@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- `perf` reusable workflow: runs the caller's perf commands (bundle budget, Lighthouse CI, image budgets) after install, and uploads reports even when a gate fails. Inputs: `prepare-command`, `commands` (required), `artifact-path`, `artifact-name`, `timeout-minutes`.
+
 ## [1.0.2] - 2026-11-29
 
 ### Changed
