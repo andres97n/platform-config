@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [1.1.3] - 2026-12-01
+
+### Changed
+
+- `self-ci`: the inline allow comment check covers every commit, not only the current files (1fa2d6c).
+
 ## [1.1.2] - 2026-12-01
 
 ### Changed
