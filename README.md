@@ -16,6 +16,7 @@ logic (module selection, env files, exception gates) lives in the calling repo's
 | `.github/workflows/e2e.yml`        | api e2e and Playwright, with MongoDB-binary and browser caches       |
 | `.github/workflows/security.yml`   | gitleaks, CodeQL, dependency audit, dependency review (PRs)          |
 | `.github/workflows/docker.yml`     | smoke test, Trivy (blocks CRITICAL), image sizes and budgets         |
+| `.github/workflows/perf.yml`       | bundle and Lighthouse budgets, image budgets, report artifacts       |
 | `.github/workflows/self-ci.yml`    | this repo's CI: actionlint, zizmor, SHA-pinning check, Renovate validator |
 
 ## Renovate
@@ -79,6 +80,9 @@ Workflow-specific inputs:
   - `smoke-command`: builds and checks the stack, leaving the images in the local daemon.
   - `scan-images`: space-separated names.
   - `image-budgets-mb`: JSON map of image to MB. Leave it empty to only report sizes.
+- **perf:**
+  - `commands` is required: the perf gates, for example `pnpm perf:bundle` and `pnpm perf:lhci`.
+  - `artifact-path` (default `.lhci-reports`) and `artifact-name` (default `perf-reports`) are uploaded on every run, including failures.
 
 Blocking rules:
 

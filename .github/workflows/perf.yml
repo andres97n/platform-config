@@ -1,0 +1,76 @@
+# Reusable performance gates: install, build what the budgets measure, then run the caller's perf commands
+# in order (bundle budget, Lighthouse CI, image budget). Reports are uploaded even when a gate fails.
+name: perf
+
+on:
+  workflow_call:
+    inputs:
+      prepare-command:
+        description: Shell command that installs dependencies and prepares the tree. Empty skips it.
+        type: string
+        default: pnpm install --frozen-lockfile
+      commands:
+        description: Newline-separated perf commands, run in order. The first failure fails the job.
+        type: string
+        required: true
+      artifact-path:
+        description: Uploaded always (Lighthouse and other reports). Hidden folders are included.
+        type: string
+        default: .lhci-reports
+      artifact-name:
+        description: Name of the uploaded artifact.
+        type: string
+        default: perf-reports
+      timeout-minutes:
+        type: number
+        default: 30
+
+permissions: {}
+
+jobs:
+  perf:
+    name: perf
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-perf-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-perf-${{ runner.os }}-
+      - name: Prepare
+        if: inputs.prepare-command != ''
+        env:
+          PREPARE: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$PREPARE"
+      - name: Commands
+        env:
+          COMMANDS: ${{ inputs.commands }}
+          CI: '1'
+        run: |
+          while IFS= read -r cmd; do
+            [ -z "${cmd// /}" ] && continue
+            echo "::group::$cmd"
+            bash -euo pipefail -c "$cmd"
+            echo "::endgroup::"
+          done <<< "$COMMANDS"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: ignore
+          retention-days: 14
+          include-hidden-files: true
