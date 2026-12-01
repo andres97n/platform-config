@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/). Breaking changes to workflow inputs or behaviour bump the major version.
 
+## [1.1.4] - 2026-12-01
+
+### Fixed
+
+- `self-ci`: the secret scan and inline allow comment checks cover merge commits and files marked binary (e7addd3).
+
 ## [1.1.3] - 2026-12-01
 
 ### Changed
